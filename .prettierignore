@@ -1,0 +1,6 @@
+node_modules
+.next
+.tools
+tmp
+package-lock.json
+next-env.d.ts
