@@ -129,6 +129,7 @@ try {
       .getByRole("button", { name: view, exact: true })
       .click();
     await page.waitForTimeout(350);
+    await page.waitForLoadState("networkidle");
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth > window.innerWidth,
     );
@@ -145,7 +146,13 @@ try {
     fullPage: true,
     animations: "disabled",
   });
+  await page.waitForLoadState("networkidle");
+  const logoutResponse = page.waitForResponse((r) =>
+    r.url().endsWith("/api/auth/logout"),
+  );
   await page.getByRole("button", { name: "Sign out", exact: true }).click();
+  const logoutResult = await logoutResponse;
+  assert.equal(logoutResult.status(), 200, await logoutResult.text());
   await page
     .getByRole("heading", { name: "Welcome back.", exact: true })
     .waitFor();

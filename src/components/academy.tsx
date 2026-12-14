@@ -196,6 +196,7 @@ export default function Academy() {
   const [detail, setDetail] = useState<Row | null>(null),
     [importOpen, setImportOpen] = useState(false),
     [importResults, setImportResults] = useState<Row[]>([]);
+  const loadSequence = useRef(0);
   const init = useCallback(async () => {
     try {
       const r = await api("/api/auth/me");
@@ -233,11 +234,13 @@ export default function Academy() {
   );
   const load = useCallback(async () => {
     if (!user || user.must_change_password) return;
+    const sequence = ++loadSequence.current;
     setLoading(true);
     setError("");
     try {
       if (view === "dashboard") {
-        setDash(await api("/api/v1/dashboard"));
+        const result = await api("/api/v1/dashboard");
+        if (sequence === loadSequence.current) setDash(result);
       } else if (view !== "profile") {
         const resource =
           view === "reports"
@@ -253,21 +256,37 @@ export default function Academy() {
           ...(to ? { to } : {}),
         });
         const r = await api(`/api/v1/${resource}?${query}`);
-        setRows(r.rows);
-        setTotal(r.total);
+        if (sequence === loadSequence.current) {
+          setRows(r.rows);
+          setTotal(r.total);
+        }
       }
-      setBatches(await all("batches"));
     } catch (e) {
-      setError((e as Error).message);
+      if (sequence === loadSequence.current) setError((e as Error).message);
     } finally {
-      setLoading(false);
+      if (sequence === loadSequence.current) setLoading(false);
     }
   }, [user, view, page, search, batch, from, to, report, submissions, all]);
+  useEffect(() => {
+    if (!user || user.must_change_password) return;
+    let active = true;
+    void all("batches")
+      .then((r) => {
+        if (active) setBatches(r);
+      })
+      .catch((e) => {
+        if (active) setError((e as Error).message);
+      });
+    return () => {
+      active = false;
+    };
+  }, [user, all]);
   useEffect(() => {
     const t = setTimeout(() => void load(), 200);
     return () => clearTimeout(t);
   }, [load]);
   function go(id: string) {
+    loadSequence.current++;
     setView(id);
     setPage(1);
     setSearch("");
@@ -294,6 +313,8 @@ export default function Academy() {
           : "Changes saved successfully.",
       );
       setDialog(null);
+      if (["batch", "member"].includes(action))
+        setBatches(await all("batches"));
       await load();
       return true;
     } catch (e) {
