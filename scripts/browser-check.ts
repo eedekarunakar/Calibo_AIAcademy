@@ -37,7 +37,7 @@ try {
     .getByText("Do I need prior AI experience?", { exact: true })
     .click();
   await page
-    .getByText(/The program welcomes engineering students/)
+    .getByText(/The program welcomes engineering learners/)
     .waitFor({ state: "visible" });
   await page.screenshot({
     path: "tmp/screenshots/landing-mobile.png",
@@ -67,7 +67,7 @@ try {
     .waitFor({ timeout: 30000 });
   await page
     .getByText("More time for what matters.")
-    .waitFor({ timeout: 30000 });
+    .waitFor({ state: "hidden" });
   await page.screenshot({
     path: "tmp/screenshots/dashboard-desktop.png",
     fullPage: true,
@@ -75,33 +75,35 @@ try {
   await page.getByRole("button", { name: "People", exact: true }).click();
   await page.getByRole("button", { name: "Add person" }).click();
   const dialog = page.getByRole("dialog");
-  await dialog.getByLabel("Full name").fill("UI verification student");
+  await dialog.getByLabel("Full name").fill("UI verification learner");
   await dialog
     .getByLabel("Email address")
     .fill(prefix + "-student@example.invalid");
   await dialog.getByLabel("Role", { exact: false }).selectOption("STUDENT");
-  await dialog.getByLabel("Student / employee ID").fill(prefix + "-student");
+  await dialog.getByLabel("Phone number").fill("9876543210");
   await dialog.getByLabel("Temporary password").fill(password);
   await dialog.getByRole("button", { name: "Save changes" }).click();
   await dialog.waitFor({ state: "hidden", timeout: 30000 });
   await page
     .getByRole("textbox", { name: "Search records" })
-    .fill(prefix + "-student");
+    .fill("UI verification learner");
   await page
-    .getByRole("cell", { name: "UI verification student", exact: true })
+    .getByRole("cell", { name: "UI verification learner", exact: true })
     .waitFor({ timeout: 30000 });
+  const learnerRow = page.getByRole("row", { name: /UI verification learner/ });
+  assert.match(await learnerRow.innerText(), /[0-9a-f]{8}-[0-9a-f-]{27,}/i);
   console.log("PASS create user through the browser form");
-  await page.getByRole("button", { name: "Import students from CSV" }).click();
+  await page.getByRole("button", { name: "Import learners from CSV" }).click();
   await dialog.getByLabel("CSV file").setInputFiles({
     name: "students.csv",
     mimeType: "text/csv",
     buffer: Buffer.from(
-      `name,email,code,phone\nImported student,${prefix}-import@example.invalid,${prefix}-import,\nInvalid student,not-an-email,${prefix}-invalid,`,
+      `name,email,phone\nImported learner,${prefix}-import@example.invalid,9876543211\nInvalid learner,not-an-email,9876543212`,
     ),
   });
   await dialog.getByLabel("Temporary password").fill(password);
   await dialog
-    .getByRole("button", { name: "Import students", exact: true })
+    .getByRole("button", { name: "Import learners", exact: true })
     .click();
   await dialog.getByText("Row 2: created").waitFor({ timeout: 30000 });
   await dialog.getByText(/Row 3: error/).waitFor();
@@ -117,8 +119,6 @@ try {
     "Sessions",
     "Leave requests",
     "Feedback",
-    "Coding studio",
-    "Stock register",
     "Reports",
     "Announcements",
     "Audit trail",
@@ -140,7 +140,9 @@ try {
     .locator("nav")
     .getByRole("button", { name: "Overview", exact: true })
     .click();
-  await page.getByText("More time for what matters.").waitFor();
+  await page
+    .getByText("More time for what matters.")
+    .waitFor({ state: "hidden" });
   await page.screenshot({
     path: "tmp/screenshots/dashboard-mobile.png",
     fullPage: true,
@@ -167,7 +169,7 @@ try {
 } finally {
   await browser.close();
   const testUsers =
-    await sql`SELECT id FROM users WHERE id=${id} OR code LIKE ${prefix + "%"}`;
+    await sql`SELECT id FROM users WHERE id=${id} OR email LIKE ${prefix + "%"}`;
   const ids = testUsers.map((u) => u.id);
   await sql.begin(async (tx) => {
     await tx`DELETE FROM auth_sessions WHERE user_id=ANY(${ids})`;

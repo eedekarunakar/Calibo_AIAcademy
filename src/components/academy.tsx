@@ -72,8 +72,6 @@ const nav = [
   { id: "sessions", label: "Sessions", icon: CalendarDays },
   { id: "leaves", label: "Leave requests", icon: Clock },
   { id: "feedback", label: "Feedback", icon: MessageSquare },
-  { id: "problems", label: "Coding studio", icon: Code2 },
-  { id: "stock", label: "Stock register", icon: Package, admin: true },
   { id: "reports", label: "Reports", icon: BarChart3 },
   { id: "announcements", label: "Announcements", icon: Bell },
   { id: "audit", label: "Audit trail", icon: ShieldCheck, admin: true },
@@ -94,7 +92,7 @@ const descriptions: Record<string, string> = {
   profile: "Your details and account security.",
 };
 const nice = (s: unknown) =>
-  String(s ?? "")
+  String(s === "STUDENT" ? "Learner" : (s ?? ""))
     .replaceAll("_", " ")
     .toLowerCase()
     .replace(/\b\w/g, (c) => c.toUpperCase());
@@ -369,8 +367,11 @@ export default function Academy() {
           })),
           r?.role,
         ),
-        text("code", "Student / employee ID", r?.code),
-        { ...text("phone", "Phone", r?.phone), required: false },
+        {
+          ...text("code", "Learner / employee ID (optional)", r?.code),
+          required: false,
+        },
+        text("phone", "Phone number", r?.phone, "tel"),
         {
           ...text("specialization", "Specialization", r?.specialization),
           required: false,
@@ -493,7 +494,7 @@ export default function Academy() {
         fields: [
           select(
             "user_id",
-            "Student or trainer",
+            "Learner or trainer",
             opts(people.filter((p) => p.role !== "ADMIN")),
           ),
           select("is_primary", "Primary trainer", [
@@ -741,16 +742,9 @@ export default function Academy() {
     );
   const canCreate =
     (user.role === "ADMIN" &&
-      [
-        "users",
-        "batches",
-        "sessions",
-        "announcements",
-        "stock",
-        "problems",
-      ].includes(view)) ||
+      ["users", "batches", "sessions", "announcements"].includes(view)) ||
     (user.role === "TRAINER" &&
-      ["sessions", "leaves", "feedback", "problems"].includes(view)) ||
+      ["sessions", "leaves", "feedback"].includes(view)) ||
     (user.role === "STUDENT" && ["leaves", "feedback"].includes(view));
   const createLabels: Record<string, string> = {
     users: "Add person",
@@ -759,8 +753,6 @@ export default function Academy() {
     leaves: "Request leave",
     feedback: "Give feedback",
     announcements: "New announcement",
-    stock: "Add item",
-    problems: "Create assignment",
   };
   return (
     <div className="app-shell">
@@ -846,10 +838,6 @@ export default function Academy() {
             </strong>
           </div>
           <div className="topbar-actions">
-            <span className="academy-pill">
-              <span className="live-dot" />
-              Calibo AI Academy
-            </span>
             <button
               className="icon-button"
               aria-label="Announcements"
@@ -951,6 +939,9 @@ export default function Academy() {
                 <h2>Personal details</h2>
                 <p>
                   {user.email} · {nice(user.role)}
+                </p>
+                <p>
+                  User ID: <code>{user.id}</code>
                 </p>
                 <form
                   onSubmit={async (e) => {
@@ -1072,7 +1063,7 @@ export default function Academy() {
                       setImportResults([]);
                     }}
                   >
-                    Import students from CSV
+                    Import learners from CSV
                   </button>
                   <button
                     className="button secondary"
@@ -1123,9 +1114,6 @@ export default function Academy() {
                       "sessions",
                       "leaves",
                       "feedback",
-                      ...(user.role === "ADMIN"
-                        ? ["stock", "stockTransactions"]
-                        : []),
                     ].map((r) => (
                       <option value={r} key={r}>
                         {r === "attendanceSummary"
@@ -1186,7 +1174,7 @@ export default function Academy() {
                         <h2>{selectedBatch.name}</h2>
                         <p>
                           {members.filter((m) => m.role === "STUDENT").length}{" "}
-                          students · Default: Present
+                          learners · Default: Present
                         </p>
                       </div>
                       <input
@@ -1289,7 +1277,7 @@ export default function Academy() {
                       <div className="batch-meta">
                         <span>
                           <Users size={15} />
-                          {b.students} students
+                          {b.students} learners
                         </span>
                         <span>
                           <GraduationCap size={15} />
@@ -1484,7 +1472,7 @@ export default function Academy() {
                       </pre>
                       {user.role !== "STUDENT" && (
                         <small>
-                          Execution is available to students. Review work in the
+                          Execution is available to learners. Review work in the
                           Submissions tab.
                         </small>
                       )}
@@ -1765,7 +1753,7 @@ export default function Academy() {
           close={() => setSelectedBatch(null)}
         >
           <div className="section-heading">
-            <p>Students and trainers assigned to this batch.</p>
+            <p>Learners and trainers assigned to this batch.</p>
             {user.role === "ADMIN" && (
               <button
                 className="button primary small"
@@ -1905,13 +1893,13 @@ export default function Academy() {
       )}
       {importOpen && (
         <Modal
-          title="Import students"
+          title="Import learners"
           close={() => !busy && setImportOpen(false)}
         >
           <p>
-            Upload a CSV under 2 MB with up to 20 students. Headers:
-            name,email,code,phone. Every imported student must change the
-            temporary password at first login.
+            Upload a CSV under 2 MB with up to 20 learners. Required headers:
+            name,email,phone. Optional header: code. Every imported learner must
+            change the temporary password at first login.
           </p>
           <form
             onSubmit={async (e) => {
@@ -1955,7 +1943,7 @@ export default function Academy() {
               />
             </label>
             <button className="button primary" disabled={busy}>
-              {busy ? "Importing…" : "Import students"}
+              {busy ? "Importing…" : "Import learners"}
             </button>
           </form>
           {error && (
@@ -2114,7 +2102,9 @@ function DataTable({
   const columns: Record<string, [string, string][]> = {
     users: [
       ["name", "Name"],
-      ["code", "ID"],
+      ["id", "User ID"],
+      ["code", "Learner / employee ID"],
+      ["phone", "Phone"],
       ["email", "Email"],
       ["role", "Role"],
       ["active", "Status"],
@@ -2128,14 +2118,14 @@ function DataTable({
       ["status", "Status"],
     ],
     attendance: [
-      ["student_name", "Student"],
+      ["student_name", "Learner"],
       ["code", "ID"],
       ["batch_name", "Batch"],
       ["session_date", "Date"],
       ["status", "Status"],
     ],
     attendanceSummary: [
-      ["student_name", "Student"],
+      ["student_name", "Learner"],
       ["batch_name", "Batch"],
       ["working_days", "Working days"],
       ["present_days", "Present"],
@@ -2174,7 +2164,7 @@ function DataTable({
     ],
     submissions: [
       ["title", "Assignment"],
-      ["student_name", "Student"],
+      ["student_name", "Learner"],
       ["language", "Language"],
       ["verdict", "Verdict"],
       ["score", "Score"],
@@ -2315,7 +2305,7 @@ function Dashboard({
         ]
       : [
           {
-            label: "Active students",
+            label: "Active learners",
             value: c.students,
             hint: "Across your assigned academy scope",
             icon: Users,
@@ -2351,37 +2341,36 @@ function Dashboard({
         ];
   return (
     <>
-      <section className="welcome-banner">
-        <div>
-          <span className="banner-kicker">
-            LEARNING, WITHOUT THE ADMIN CHAOS
-          </span>
-          <h2>More time for what matters.</h2>
-          <p>Your people, plans and progress. Connected in one workspace.</p>
-          <button
-            onClick={() => go(user.role === "STUDENT" ? "problems" : "batches")}
-          >
-            Explore{" "}
-            {user.role === "STUDENT" ? "coding assignments" : "your batches"}
-            <ArrowUpRight size={17} />
-          </button>
-        </div>
-        <div className="banner-art" aria-hidden="true">
-          <div className="orbit orbit-one" />
-          <div className="orbit orbit-two" />
-          <div className="art-tile tile-book">
-            <BookOpen size={35} />
+      {user.role !== "ADMIN" && (
+        <section className="welcome-banner">
+          <div>
+            <span className="banner-kicker">
+              LEARNING, WITHOUT THE ADMIN CHAOS
+            </span>
+            <h2>More time for what matters.</h2>
+            <p>Your people, plans and progress. Connected in one workspace.</p>
+            <button onClick={() => go("batches")}>
+              Explore your batches
+              <ArrowUpRight size={17} />
+            </button>
           </div>
-          <div className="art-tile tile-check">
-            <CheckCircle2 size={25} />
+          <div className="banner-art" aria-hidden="true">
+            <div className="orbit orbit-one" />
+            <div className="orbit orbit-two" />
+            <div className="art-tile tile-book">
+              <BookOpen size={35} />
+            </div>
+            <div className="art-tile tile-check">
+              <CheckCircle2 size={25} />
+            </div>
+            <div className="art-tile tile-code">
+              <Code2 size={25} />
+            </div>
+            <span className="spark spark-one">✦</span>
+            <span className="spark spark-two">✦</span>
           </div>
-          <div className="art-tile tile-code">
-            <Code2 size={25} />
-          </div>
-          <span className="spark spark-one">✦</span>
-          <span className="spark spark-two">✦</span>
-        </div>
-      </section>
+        </section>
+      )}
       <section className="stats-grid">
         {stats.map((s) => (
           <article className="card stat-card" key={s.label}>
@@ -2478,12 +2467,12 @@ function Dashboard({
                 ? [
                     ["attendance", "Mark attendance", ClipboardCheck],
                     ["sessions", "Plan sessions", CalendarDays],
-                    ["problems", "Coding practice", Code2],
+                    ["batches", "My batches", Layers],
                     ["feedback", "Share feedback", MessageSquare],
                   ]
                 : [
                     ["attendance", "My attendance", ClipboardCheck],
-                    ["problems", "Practice coding", Code2],
+                    ["batches", "My batches", Layers],
                     ["leaves", "Request leave", Clock],
                     ["feedback", "Give feedback", MessageSquare],
                   ]
@@ -2568,17 +2557,6 @@ function Dashboard({
           </button>
         </section>
       </div>
-      {user.role === "ADMIN" && c.low_stock > 0 && (
-        <div className="action-strip">
-          <div>
-            <strong>{c.low_stock} equipment items are running low</strong>
-            <p>Check the stock register to plan your next receipt.</p>
-          </div>
-          <button className="button secondary" onClick={() => go("stock")}>
-            View stock
-          </button>
-        </div>
-      )}
     </>
   );
 }

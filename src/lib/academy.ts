@@ -69,12 +69,12 @@ export async function mutate(
       const records = parseCSV(v.csv.replace(/^\uFEFF/, ""));
       requireRule(
         records.length > 1 && records.length <= 21,
-        "Import 1–20 students at a time.",
+        "Import 1–20 learners at a time.",
       );
       const headers = records[0].map((s) => s.trim().toLowerCase());
       requireRule(
-        ["name", "email", "code"].every((s) => headers.includes(s)),
-        "CSV requires name,email,code headers. Optional header: phone.",
+        ["name", "email", "phone"].every((s) => headers.includes(s)),
+        "CSV requires name,email,phone headers. Optional header: code.",
       );
       requireRule(
         headers.every((s) => ["name", "email", "code", "phone"].includes(s)),
@@ -127,14 +127,14 @@ export async function mutate(
             await tx`SELECT id,name,email,role,code,active FROM users WHERE id=${v.id} FOR UPDATE`;
           requireRule(
             old && old.role !== "ADMIN",
-            "Only student and trainer records can be edited.",
+            "Only learner and trainer records can be edited.",
           );
           requireRule(
             old.role === v.role,
             "A user role cannot change after creation.",
           );
           [row] =
-            await tx`UPDATE users SET name=${v.name},email=${v.email},code=${v.code},phone=${v.phone},specialization=${v.specialization},active=${v.active},password_hash=COALESCE(${encrypted},password_hash),must_change_password=CASE WHEN ${encrypted}::text IS NOT NULL THEN true ELSE must_change_password END,updated_at=now() WHERE id=${v.id} RETURNING id`;
+            await tx`UPDATE users SET name=${v.name},email=${v.email},code=${v.code || null},phone=${v.phone},specialization=${v.specialization},active=${v.active},password_hash=COALESCE(${encrypted},password_hash),must_change_password=CASE WHEN ${encrypted}::text IS NOT NULL THEN true ELSE must_change_password END,updated_at=now() WHERE id=${v.id} RETURNING id`;
           if (!v.active || encrypted)
             await tx`DELETE FROM auth_sessions WHERE user_id=${v.id}`;
           await log(tx, user, "UPDATE", "users", row.id, old, {
@@ -144,7 +144,7 @@ export async function mutate(
           });
         } else {
           [row] =
-            await tx`INSERT INTO users(name,email,password_hash,role,code,phone,specialization) VALUES(${v.name},${v.email},${encrypted!},${v.role},${v.code},${v.phone},${v.specialization}) RETURNING id`;
+            await tx`INSERT INTO users(name,email,password_hash,role,code,phone,specialization) VALUES(${v.name},${v.email},${encrypted!},${v.role},${v.code || null},${v.phone},${v.specialization}) RETURNING id`;
           await log(tx, user, "CREATE", "users", row.id, null, {
             name: v.name,
             role: v.role,
@@ -194,7 +194,7 @@ export async function mutate(
           await tx`SELECT role FROM users WHERE id=${v.user_id} AND active=true FOR UPDATE`;
         requireRule(
           u && u.role !== "ADMIN",
-          "Choose an active student or trainer.",
+          "Choose an active learner or trainer.",
         );
         if (v.remove) {
           await tx`UPDATE batch_members SET left_on=${today()},is_primary=false WHERE batch_id=${v.batch_id} AND user_id=${v.user_id}`;
@@ -204,7 +204,7 @@ export async function mutate(
               await tx`SELECT 1 FROM batch_members m JOIN batches b ON b.id=m.batch_id WHERE m.user_id=${v.user_id} AND m.left_on IS NULL AND b.status='ACTIVE' AND b.id<>${v.batch_id}`;
             requireRule(
               !existing.length,
-              "Student already belongs to an active batch.",
+              "Learner already belongs to an active batch.",
             );
           }
           requireRule(
@@ -316,13 +316,13 @@ export async function mutate(
           await tx`SELECT m.user_id FROM batch_members m JOIN users u ON u.id=m.user_id WHERE m.batch_id=${v.batch_id} AND u.role='STUDENT' AND m.joined_on<=${v.date} AND (m.left_on IS NULL OR m.left_on>=${v.date})`;
         requireRule(
           new Set(v.records.map((r) => r.student_id)).size === v.records.length,
-          "Duplicate students in request.",
+          "Duplicate learners in request.",
         );
         requireRule(
           v.records.every((r) =>
             members.some((m) => m.user_id === r.student_id),
           ),
-          "A student does not belong to this batch.",
+          "A learner does not belong to this batch.",
         );
         const old =
           await tx`SELECT * FROM attendance WHERE batch_id=${v.batch_id} AND session_date=${v.date}`;
@@ -406,7 +406,7 @@ export async function mutate(
       if (v.target_type === "SESSION") {
         requireRule(
           user.role === "STUDENT",
-          "Only students may rate sessions.",
+          "Only learners may rate sessions.",
           403,
         );
         const [s] =

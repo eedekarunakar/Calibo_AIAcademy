@@ -278,7 +278,7 @@ export default function Landing() {
               starts here.
             </h2>
             <p>
-              For students, educators and organizations ready to bring AI
+              For learners, educators and organizations ready to bring AI
               capability closer to real work.
             </p>
             <a
@@ -295,7 +295,7 @@ export default function Landing() {
             {[
               {
                 icon: GraduationCap,
-                title: "Students & recent graduates",
+                title: "Learners & recent graduates",
                 body: "Develop practical skills and a project portfolio.",
               },
               {
@@ -395,7 +395,7 @@ export default function Landing() {
             {[
               {
                 q: "Do I need prior AI experience?",
-                a: "The program welcomes engineering students with programming and mathematics foundations; prior AI experience is not required.",
+                a: "The program welcomes engineering learners with programming and mathematics foundations; prior AI experience is not required.",
               },
               {
                 q: "How is the program delivered?",

@@ -7,6 +7,19 @@ import { runCode } from "@/lib/judge";
 import { requireRule } from "@/lib/rules";
 export const runtime = "nodejs";
 export const maxDuration = 60;
+const hiddenReads = new Set([
+  "problems",
+  "submissions",
+  "stock",
+  "stockTransactions",
+]);
+const hiddenWrites = new Set([
+  "problem",
+  "review",
+  "code",
+  "stock",
+  "stockTransaction",
+]);
 export async function GET(
   request: Request,
   { params }: { params: Promise<{ resource: string }> },
@@ -19,6 +32,11 @@ export async function GET(
       403,
     );
     const { resource } = await params;
+    requireRule(
+      !hiddenReads.has(resource),
+      "Feature is currently unavailable.",
+      404,
+    );
     return NextResponse.json(
       resource === "dashboard"
         ? await dashboard(user)
@@ -42,6 +60,11 @@ export async function POST(
       403,
     );
     const { resource } = await params;
+    requireRule(
+      !hiddenWrites.has(resource),
+      "Feature is currently unavailable.",
+      404,
+    );
     const input = await body(request);
     return NextResponse.json(
       resource === "code"
