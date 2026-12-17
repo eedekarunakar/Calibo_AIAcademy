@@ -5,6 +5,7 @@ import {
   useRef,
   useState,
   type FormEvent,
+  type InputHTMLAttributes,
   type ReactNode,
 } from "react";
 import dynamic from "next/dynamic";
@@ -38,6 +39,8 @@ import {
   BookOpen,
   RefreshCw,
   KeyRound,
+  Eye,
+  EyeOff,
 } from "lucide-react";
 import type { User } from "@/lib/auth";
 import { csvCell } from "@/lib/rules";
@@ -358,6 +361,7 @@ export default function Academy() {
       fields: [
         text("name", "Full name", r?.name),
         text("email", "Email address", r?.email, "email"),
+        text("phone", "Phone number", r?.phone, "tel"),
         select(
           "role",
           "Role",
@@ -371,7 +375,6 @@ export default function Academy() {
           ...text("code", "Learner / employee ID (optional)", r?.code),
           required: false,
         },
-        text("phone", "Phone number", r?.phone, "tel"),
         {
           ...text("specialization", "Specialization", r?.specialization),
           required: false,
@@ -384,6 +387,7 @@ export default function Academy() {
             "password",
           ),
           required: !r,
+          wide: true,
         },
         ...(r
           ? [
@@ -778,13 +782,13 @@ export default function Academy() {
         <nav>
           {nav
             .filter((n) => !n.admin || user.role === "ADMIN")
-            .map((n, i) => (
+            .map((n) => (
               <button
                 key={n.id}
                 onClick={() => go(n.id)}
                 className={
                   (view === n.id ? "active " : "") +
-                  (i === 8 ? "nav-spaced" : "")
+                  (n.id === "audit" ? "nav-spaced" : "")
                 }
               >
                 <n.icon size={19} />
@@ -794,10 +798,6 @@ export default function Academy() {
             ))}
         </nav>
         <div className="sidebar-bottom">
-          <div className="academy-note">
-            <span className="live-dot" />
-            One academy. Endless possibilities.
-          </div>
           <button className="user-menu" onClick={() => go("profile")}>
             <span className="avatar">
               {user.name
@@ -857,7 +857,7 @@ export default function Academy() {
             </button>
           </div>
         </header>
-        <main>
+        <main className={"workspace-main view-" + view}>
           <div className="page-heading">
             <div>
               <div className="eyebrow">
@@ -1740,9 +1740,7 @@ export default function Academy() {
             </>
           )}
           <footer className="footer">
-            <span>
-              TAMS <span> / </span> Calibo AI Academy
-            </span>
+            <span>Calibo AI Academy</span>
             <span>Built for better learning.</span>
           </footer>
         </main>
@@ -1934,8 +1932,7 @@ export default function Academy() {
             </label>
             <label>
               Temporary password
-              <input
-                type="password"
+              <PasswordInput
                 name="password"
                 minLength={8}
                 maxLength={72}
@@ -2026,6 +2023,23 @@ function Modal({
     </div>
   );
 }
+function PasswordInput(props: InputHTMLAttributes<HTMLInputElement>) {
+  const [visible, setVisible] = useState(false);
+  return (
+    <span className="password-field">
+      <input {...props} type={visible ? "text" : "password"} />
+      <button
+        type="button"
+        className="password-toggle"
+        aria-label={visible ? "Hide password" : "Show password"}
+        aria-pressed={visible}
+        onClick={() => setVisible((value) => !value)}
+      >
+        {visible ? <EyeOff size={18} /> : <Eye size={18} />}
+      </button>
+    </span>
+  );
+}
 function DynamicForm({
   dialog,
   busy,
@@ -2046,8 +2060,14 @@ function DynamicForm({
       <div className="form-grid">
         {dialog.fields.map((f) => (
           <label key={f.name} className={f.wide ? "wide" : ""}>
-            {f.label}
-            {f.required !== false && <span className="required"> *</span>}
+            <span className="field-title">
+              {f.label}
+              {f.required !== false && (
+                <span className="required" aria-label="required">
+                  *
+                </span>
+              )}
+            </span>
             {f.type === "select" ? (
               <select
                 name={f.name}
@@ -2067,6 +2087,14 @@ function DynamicForm({
                 defaultValue={f.value}
                 required={f.required !== false}
                 rows={4}
+              />
+            ) : f.type === "password" ? (
+              <PasswordInput
+                name={f.name}
+                defaultValue={f.value}
+                required={f.required !== false}
+                maxLength={72}
+                autoComplete="new-password"
               />
             ) : (
               <input
@@ -2102,7 +2130,6 @@ function DataTable({
   const columns: Record<string, [string, string][]> = {
     users: [
       ["name", "Name"],
-      ["id", "User ID"],
       ["code", "Learner / employee ID"],
       ["phone", "Phone"],
       ["email", "Email"],
@@ -2398,7 +2425,7 @@ function Dashboard({
             <div
               className="donut"
               style={{
-                background: `conic-gradient(#7862d9 ${c.completed + c.planned ? (c.completed / (c.completed + c.planned)) * 360 : 0}deg, #eeebf5 0deg)`,
+                background: `conic-gradient(#096eea ${c.completed + c.planned ? (c.completed / (c.completed + c.planned)) * 360 : 0}deg, #e4eef9 0deg)`,
               }}
             >
               <div>
@@ -2588,18 +2615,16 @@ function PasswordForm({ onDone }: { onDone: () => void }) {
     >
       <label>
         Current password
-        <input
+        <PasswordInput
           name="current"
-          type="password"
           required
           autoComplete="current-password"
         />
       </label>
       <label>
         New password
-        <input
+        <PasswordInput
           name="password"
-          type="password"
           required
           minLength={8}
           maxLength={72}
@@ -2608,12 +2633,7 @@ function PasswordForm({ onDone }: { onDone: () => void }) {
       </label>
       <label>
         Confirm new password
-        <input
-          name="confirm"
-          type="password"
-          required
-          autoComplete="new-password"
-        />
+        <PasswordInput name="confirm" required autoComplete="new-password" />
       </label>
       <small>At least 8 characters with a letter, number and symbol.</small>
       {error && (
@@ -2753,9 +2773,8 @@ function Login({ onLogin }: { onLogin: () => Promise<void> }) {
             {mode !== "forgot" && (
               <label>
                 Password
-                <input
+                <PasswordInput
                   name="password"
-                  type="password"
                   placeholder="Enter your password"
                   required
                   minLength={mode === "reset" ? 8 : undefined}

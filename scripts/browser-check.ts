@@ -65,6 +65,7 @@ try {
   await page
     .getByRole("heading", { name: /Welcome back, Verification/ })
     .waitFor({ timeout: 30000 });
+  await page.getByText("Active learners").waitFor({ timeout: 30000 });
   await page
     .getByText("More time for what matters.")
     .waitFor({ state: "hidden" });
@@ -81,6 +82,15 @@ try {
     .fill(prefix + "-student@example.invalid");
   await dialog.getByLabel("Role", { exact: false }).selectOption("STUDENT");
   await dialog.getByLabel("Phone number").fill("9876543210");
+  assert.equal(
+    await dialog.getByLabel("Temporary password").getAttribute("type"),
+    "password",
+  );
+  await dialog.getByRole("button", { name: "Show password" }).click();
+  assert.equal(
+    await dialog.getByLabel("Temporary password").getAttribute("type"),
+    "text",
+  );
   await dialog.getByLabel("Temporary password").fill(password);
   await dialog.getByRole("button", { name: "Save changes" }).click();
   await dialog.waitFor({ state: "hidden", timeout: 30000 });
@@ -91,7 +101,15 @@ try {
     .getByRole("cell", { name: "UI verification learner", exact: true })
     .waitFor({ timeout: 30000 });
   const learnerRow = page.getByRole("row", { name: /UI verification learner/ });
-  assert.match(await learnerRow.innerText(), /[0-9a-f]{8}-[0-9a-f-]{27,}/i);
+  assert.equal(
+    await page.getByRole("columnheader", { name: "User ID" }).count(),
+    0,
+  );
+  const [created] =
+    await sql`SELECT id,code,phone FROM users WHERE email=${prefix + "-student@example.invalid"}`;
+  assert.match(created.id, /^[0-9a-f-]{36}$/i);
+  assert.equal(created.code, null);
+  assert.equal(created.phone, "9876543210");
   console.log("PASS create user through the browser form");
   await page.getByRole("button", { name: "Import learners from CSV" }).click();
   await dialog.getByLabel("CSV file").setInputFiles({
@@ -143,6 +161,7 @@ try {
   await page
     .getByText("More time for what matters.")
     .waitFor({ state: "hidden" });
+  await page.getByText("Active learners").waitFor({ timeout: 30000 });
   await page.screenshot({
     path: "tmp/screenshots/dashboard-mobile.png",
     fullPage: true,
@@ -164,7 +183,7 @@ try {
   });
   assert.deepEqual(errors, []);
   console.log(
-    "PASS desktop login, dashboard, logout and 12 screens at 360px without page overflow or browser errors",
+    "PASS desktop login, dashboard, logout and visible screens at 360px without page overflow or browser errors",
   );
 } finally {
   await browser.close();
