@@ -80,7 +80,25 @@ export async function POST(
         .object({ email: z.email().transform((s) => s.toLowerCase()) })
         .strict()
         .parse(input);
-      await rateLimit("reset:" + hash(v.email), 3, 1800);
+      const resetKey = "reset:" + hash(v.email);
+      try {
+        await rateLimit(resetKey, 3, 1800);
+      } catch (error) {
+        if (error instanceof AppError && error.status === 429) {
+          const [limit] =
+            await db()`SELECT reset_at FROM rate_limits WHERE key=${resetKey}`;
+          const retryAt = new Date(limit.reset_at).toLocaleTimeString("en-IN", {
+            hour: "numeric",
+            minute: "2-digit",
+            timeZone: process.env.ACADEMY_TIMEZONE || "Asia/Kolkata",
+          });
+          throw new AppError(
+            429,
+            `Too many reset emails were requested. Try again after ${retryAt}.`,
+          );
+        }
+        throw error;
+      }
       requireRule(
         mailConfigured(),
         "Password reset email is not configured. Contact your administrator.",

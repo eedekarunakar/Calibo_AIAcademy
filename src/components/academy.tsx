@@ -2656,8 +2656,9 @@ function Login({ onLogin }: { onLogin: () => Promise<void> }) {
         await onLogin();
       } else if (mode === "forgot") {
         await post("/api/auth/forgot", { email: f.get("email") });
+        setMode("login");
         setNotice(
-          "If an active account exists, a reset link has been emailed.",
+          "If an active account exists, a reset link has been emailed. Check your inbox and spam folder.",
         );
       } else {
         await post("/api/auth/reset", { token, password: f.get("password") });
