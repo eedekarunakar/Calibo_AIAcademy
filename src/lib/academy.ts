@@ -9,7 +9,7 @@ import {
 } from "./rules";
 import { schemas } from "./validation";
 import bcrypt from "bcryptjs";
-import { sendMail } from "./mail";
+import { mailConfigured, sendMail } from "./mail";
 import type postgres from "postgres";
 import { parseCSV } from "./csv";
 import { z } from "zod";
@@ -386,7 +386,7 @@ export async function mutate(
         return { email: u.email };
       });
       let notification = "not_configured";
-      if (process.env.SMTP_HOST) {
+      if (mailConfigured()) {
         try {
           await sendMail(
             result.email,

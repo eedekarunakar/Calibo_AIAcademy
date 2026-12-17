@@ -28,12 +28,12 @@ The public page uses the supplied Calibo AI Academy logo and program description
 2. Open [Vercel New Project](https://vercel.com/new), import `eedekarunakar/Calibo_AIAcademy`, and select the branch containing the application. Framework: **Next.js**. Root: `./`. Node: **24**. Install: `npm ci`. Build: `npm run build`.
 3. Add the following server environment variables:
 
-| Variable | Value |
-| --- | --- |
-| `DATABASE_URL` | Supabase **transaction pooler** URI, port 6543. Copy from local `.env.local`; special password characters must be percent-encoded (`@` → `%40`). |
-| `JWT_SECRET` | At least 32 cryptographically random characters. A generated value is already in local `.env.local`. |
-| `APP_URL` | Exact HTTPS deployment origin, e.g. `https://your-project.vercel.app`. |
-| `ACADEMY_TIMEZONE` | `Asia/Kolkata` |
+| Variable           | Value                                                                                                                                            |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `DATABASE_URL`     | Supabase **transaction pooler** URI, port 6543. Copy from local `.env.local`; special password characters must be percent-encoded (`@` → `%40`). |
+| `JWT_SECRET`       | At least 32 cryptographically random characters. A generated value is already in local `.env.local`.                                             |
+| `APP_URL`          | Exact HTTPS deployment origin, e.g. `https://your-project.vercel.app`.                                                                           |
+| `ACADEMY_TIMEZONE` | `Asia/Kolkata`                                                                                                                                   |
 
 4. Deploy. If the assigned hostname differs, correct `APP_URL` and redeploy before signing in: cross-origin mutations are rejected.
 5. Sign in and change the temporary admin password. Add people, create a batch, assign students/trainers, and schedule a session before marking attendance.
@@ -44,19 +44,19 @@ The [Supabase connection guide](https://supabase.com/docs/guides/database/connec
 
 ## Features and permissions
 
-| Area | Admin | Trainer | Student |
-| --- | --- | --- | --- |
-| People | Create/edit/deactivate; temporary passwords; CSV import/export | Permitted roster | Own profile and trainers |
-| Batches | Create/edit/close; assign/remove members | Assigned batches | Own batches |
-| Attendance | Reports and corrections with reasons | Same-day marking in assigned batches | Own history and percentage |
-| Sessions | Plan/edit/complete/cancel | Assigned batch sessions | Read schedule |
-| Leave | Approve/reject pending requests | Apply/cancel own; approved student leave in own batches | Apply/cancel own |
-| Feedback | Read all | Give student feedback; read own/session feedback | Rate assigned trainers and completed sessions |
-| Coding | Assignments and review | Assigned batch problems and reviews | Write/run/submit assigned work |
-| Stock | Items, receipt/issue, history and low-stock alerts | — | — |
-| Announcements | Publish to all, role or batch | Matching audience | Matching audience |
-| Reports | Date/batch filters, CSV, print/PDF | Scoped records | Own records |
-| Audit | Read application audit trail | — | — |
+| Area          | Admin                                                          | Trainer                                                 | Student                                       |
+| ------------- | -------------------------------------------------------------- | ------------------------------------------------------- | --------------------------------------------- |
+| People        | Create/edit/deactivate; temporary passwords; CSV import/export | Permitted roster                                        | Own profile and trainers                      |
+| Batches       | Create/edit/close; assign/remove members                       | Assigned batches                                        | Own batches                                   |
+| Attendance    | Reports and corrections with reasons                           | Same-day marking in assigned batches                    | Own history and percentage                    |
+| Sessions      | Plan/edit/complete/cancel                                      | Assigned batch sessions                                 | Read schedule                                 |
+| Leave         | Approve/reject pending requests                                | Apply/cancel own; approved student leave in own batches | Apply/cancel own                              |
+| Feedback      | Read all                                                       | Give student feedback; read own/session feedback        | Rate assigned trainers and completed sessions |
+| Coding        | Assignments and review                                         | Assigned batch problems and reviews                     | Write/run/submit assigned work                |
+| Stock         | Items, receipt/issue, history and low-stock alerts             | —                                                       | —                                             |
+| Announcements | Publish to all, role or batch                                  | Matching audience                                       | Matching audience                             |
+| Reports       | Date/batch filters, CSV, print/PDF                             | Scoped records                                          | Own records                                   |
+| Audit         | Read application audit trail                                   | —                                                       | —                                             |
 
 Attendance = present days / distinct scheduled working days to date, rounded to two decimals. Approved leave and unmarked days remain in the denominator. Cancelled session dates are excluded when no other active session exists that day. Membership dates delimit applicable days. Approved leave is premarked both on approval and when a session is subsequently created.
 
@@ -76,7 +76,7 @@ Without configuration, the app clearly reports execution unavailable. **Student 
 
 ### Email
 
-Configure `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM`. Port 465 uses implicit TLS, 587 STARTTLS. Reset tokens are hashed, single-use and expire in 30 minutes. Leave status is committed even if email delivery fails; the response identifies a delivery failure. Without SMTP, leave status remains visible in-app and password reset reports unavailable. Admins can issue replacement temporary passwords in People.
+For Gmail, set `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=465`, `SMTP_USER` to the full Gmail address, `SMTP_PASSWORD` to a Google app password, and `SMTP_FROM` to `Calibo AI Academy <your-account@gmail.com>`. Add these as sensitive production environment variables in Vercel and redeploy. Google app passwords require 2-Step Verification. Port 465 uses implicit TLS. Reset tokens are hashed, single-use and expire in 30 minutes. Leave status is committed even if email delivery fails; the response identifies a delivery failure. Without complete SMTP settings, leave status remains visible in-app and password reset reports unavailable. Admins can issue replacement temporary passwords in People.
 
 ## Checks
 

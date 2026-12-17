@@ -15,7 +15,7 @@ import { body, errorResponse, sameOrigin } from "@/lib/http";
 import { db } from "@/lib/db";
 import { requireRule, AppError } from "@/lib/rules";
 import { passwordSchema } from "@/lib/validation";
-import { sendMail } from "@/lib/mail";
+import { mailConfigured, sendMail } from "@/lib/mail";
 export const runtime = "nodejs";
 export async function GET() {
   try {
@@ -82,7 +82,7 @@ export async function POST(
         .parse(input);
       await rateLimit("reset:" + hash(v.email), 3, 1800);
       requireRule(
-        process.env.SMTP_HOST,
+        mailConfigured(),
         "Password reset email is not configured. Contact your administrator.",
         503,
       );
@@ -96,8 +96,8 @@ export async function POST(
         });
         await sendMail(
           v.email,
-          "Reset your TAMS password",
-          `Reset your password within 30 minutes: ${process.env.APP_URL}/workspace?reset=${token}`,
+          "Reset your Calibo AI Academy password",
+          `Reset your Calibo AI Academy password within 30 minutes: ${process.env.APP_URL}/workspace?reset=${token}`,
         );
       }
     } else if (action === "reset") {
