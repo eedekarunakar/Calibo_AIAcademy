@@ -1,4 +1,4 @@
-# TAMS · Calibo AI Academy
+# Calibo AI Academy
 
 Next.js frontend and backend, Supabase PostgreSQL, and Vercel deployment. This implementation follows the PDFs' academy workflows while using the user's requested stack instead of a separate Express service.
 
